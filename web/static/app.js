@@ -13,8 +13,8 @@ const state = {
   avTarget: "plaintext",
 };
 
-// відтінки трьох основних кольорів палітри (рожевий, сіро-блакитний, теплий сірий)
-const COLORS = { AES: "#d9959b", Twofish: "#8fa1b1", Camellia: "#b8a49c", SM4: "#5f7a91", FEAL: "#c45f68" };
+// відтінки трьох основних кольорів: Soft Fawn, Space Indigo, Dusk Blue
+const COLORS = { AES: "#1a2a59", Twofish: "#42547e", Camellia: "#cab388", SM4: "#8b97b8", FEAL: "#a98d58" };
 
 async function api(path, body) {
   const opt = body === undefined ? {} : {
@@ -182,7 +182,7 @@ function renderTrace(steps, ctx) {
   if (!ctx.decrypt && ctx.mode === "CTR") meta += " У режимі CTR шифрується лічильник, а не відкритий текст.";
   if (!ctx.decrypt && ctx.mode === "CBC") meta += " На вхід шифру подається P XOR (попередній шифроблок або IV).";
   if (state.traceFormat === "grid")
-    meta += `<div class="legend"><span style="--c:#9fb0bf">біт = 1</span><span style="--c:#ece6e3">біт = 0</span><span style="--c:#e3a1a7">змінився відносно попереднього раунду</span></div>`;
+    meta += `<div class="legend"><span style="--c:#42547e">біт = 1</span><span style="--c:#ece6da">біт = 0</span><span style="--c:#cab388">змінився відносно попереднього раунду</span></div>`;
   $("#trace-meta").innerHTML = meta;
 
   tb.innerHTML = steps.map((s) => {
@@ -206,11 +206,11 @@ function lineChart(el, series, opts) {
   const y = (v) => T + (1 - v / opts.maxY) * (H - T - B);
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
   for (let v = 0; v <= opts.maxY + 1e-9; v += opts.stepY) {
-    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#ece6e3"/>`;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#ece6da"/>`;
     svg += `<text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${fmt(v, 1)}</text>`;
   }
   if (opts.ref !== undefined)
-    svg += `<line x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}" stroke="#b8a49c" stroke-dasharray="4 4"/>`;
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(opts.ref)}" y2="${y(opts.ref)}" stroke="#cab388" stroke-dasharray="4 4"/>`;
   const stepX = maxX > 16 ? 4 : 1;
   for (let i = 1; i <= maxX; i += stepX)
     svg += `<text x="${x(i)}" y="${H - B + 18}" text-anchor="middle">${i}</text>`;
@@ -220,7 +220,7 @@ function lineChart(el, series, opts) {
     svg += `<polyline fill="none" stroke="${s.color}" stroke-width="2" points="${pts}"/>`;
     s.y.forEach((v, i) => { svg += `<circle cx="${x(i + 1)}" cy="${y(v)}" r="2.6" fill="${s.color}"><title>${s.name}, раунд ${i + 1}: ${fmt(v)}</title></circle>`; });
     svg += `<rect x="${W - R + 16}" y="${T + 6 + k * 20}" width="12" height="3" fill="${s.color}"/>`;
-    svg += `<text x="${W - R + 34}" y="${T + 11 + k * 20}" style="fill:#4f4442">${s.name}</text>`;
+    svg += `<text x="${W - R + 34}" y="${T + 11 + k * 20}" style="fill:#1a2a59">${s.name}</text>`;
   });
   el.innerHTML = svg + "</svg>";
 }
