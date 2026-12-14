@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CipherLab – симетричні блокові шифри</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">CL</span>
+    <div>
+      <h1>CipherLab</h1>
+      <p>AES · Twofish · Camellia · SM4 · FEAL – шифрування тексту з покроковим трасуванням раундів</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="crypt">Шифрування</button>
+    <button class="tab" data-tab="rounds">Раунди</button>
+    <button class="tab" data-tab="analysis">Аналіз</button>
+    <button class="tab" data-tab="about">Про шифри</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ШИФРУВАННЯ -->
+  <section id="tab-crypt" class="panel active">
+    <div class="grid2">
+      <form id="crypt-form" class="card" autocomplete="off">
+        <h2>Параметри</h2>
+        <div class="row">
+          <label>Алгоритм
+            <select id="cipher"></select>
+          </label>
+          <label>Ключ, біт
+            <select id="key-bits"></select>
+          </label>
+          <label id="feal-rounds-wrap" hidden>Раунди FEAL
+            <select id="feal-rounds"><option>4</option><option selected>8</option><option>16</option><option>32</option></select>
+          </label>
+          <label>Режим
+            <select id="mode"></select>
+          </label>
+        </div>
+
+        <div class="seg" id="key-source">
+          <button type="button" class="on" data-v="hex">Ключ (hex)</button>
+          <button type="button" data-v="pass">Парольна фраза</button>
+        </div>
+        <div class="field" id="key-hex-wrap">
+          <div class="input-btn">
+            <input id="key" class="mono" spellcheck="false" placeholder="000102030405060708090a0b0c0d0e0f">
+            <button type="button" class="ghost" id="gen-key">Згенерувати</button>
+          </div>
+        </div>
+        <div class="field" id="pass-wrap" hidden>
+          <input id="passphrase" type="text" placeholder="ключ виводиться через PBKDF2-HMAC-SHA256">
+        </div>
+
+        <div class="field" id="iv-wrap">
+          <label class="lbl">IV / nonce (hex) <span class="hint">порожнє поле – згенерувати автоматично</span></label>
+          <div class="input-btn">
+            <input id="iv" class="mono" spellcheck="false">
+            <button type="button" class="ghost" id="gen-iv">Згенерувати</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="lbl-row">
+            <label class="lbl" for="input">Вхідні дані</label>
+            <div class="seg small" id="input-format">
+              <button type="button" class="on" data-v="text">Текст</button>
+              <button type="button" data-v="hex">Hex</button>
+              <button type="button" data-v="base64">Base64</button>
+              <button type="button" data-v="bin">Bin</button>
+            </div>
+          </div>
+          <textarea id="input" rows="5" spellcheck="false">Курсова робота: порівняння блокових шифрів.</textarea>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="btn-encrypt">Зашифрувати</button>
+          <button type="button" id="btn-decrypt">Розшифрувати</button>
+          <label class="check"><input type="checkbox" id="detailed" checked> внутрішні кроки раундів</label>
+        </div>
+        <p class="error" id="crypt-error" hidden></p>
+      </form>
+
+      <div class="card" id="result-card">
+        <div class="lbl-row">
+          <h2>Результат</h2>
+          <div class="seg small" id="out-format">
+            <button type="button" class="on" data-v="hex">Hex</button>
+            <button type="button" data-v="base64">Base64</button>
+            <button type="button" data-v="bin">Двійковий</button>
+          </div>
+        </div>
+        <div id="result-meta" class="meta muted">Результат з'явиться після шифрування.</div>
+        <pre id="output" class="output mono"></pre>
+        <div class="actions">
+          <button type="button" class="ghost" id="copy-out">Копіювати</button>
+          <button type="button" class="ghost" id="use-out">Підставити як вхід для розшифрування</button>
+        </div>
+        <div id="decrypted" hidden>
+          <h3>Розшифрований текст</h3>
+          <pre id="decrypted-text" class="output"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- РАУНДИ -->
+  <section id="tab-rounds" class="panel">
+    <div class="card">
+      <div class="lbl-row">
+        <h2>Проміжні стани</h2>
+        <div class="row tight">
+          <label>Блок №
+            <input type="number" id="trace-block" min="0" value="0" class="num">
+          </label>
+          <div class="seg small" id="trace-format">
+            <button type="button" class="on" data-v="hex">Hex</button>
+            <button type="button" data-v="bin">Двійковий</button>
+            <button type="button" data-v="grid">Бітова карта</button>
+          </div>
+        </div>
+      </div>
+      <p class="muted" id="trace-meta">Спочатку виконайте шифрування на вкладці «Шифрування».</p>
+      <div class="table-wrap">
+        <table class="trace" id="trace-table">
+          <thead><tr><th>Раунд</th><th>Операція</th><th>Стан</th><th title="Кількість бітів, що змінилися відносно попереднього раунду">Δ біт</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- АНАЛІЗ -->
+  <section id="tab-analysis" class="panel">
+    <div class="card">
+      <div class="lbl-row">
+        <h2>Лавинний ефект по раундах</h2>
+        <div class="row tight">
+          <div class="seg small" id="av-target">
+            <button type="button" class="on" data-v="plaintext">1 біт тексту</button>
+            <button type="button" data-v="key">1 біт ключа</button>
+          </div>
+          <label>Вибірка <input type="number" id="av-samples" value="200" min="10" max="2000" class="num"></label>
+          <button type="button" class="primary" id="btn-avalanche">Запустити</button>
+        </div>
+      </div>
+      <p class="muted">Середня частка бітів стану, що змінилися після кожного раунду. Для добре спроєктованого шифру крива виходить на рівень 0,5.</p>
+      <div id="av-chart" class="chart"></div>
+      <div class="table-wrap"><table class="data" id="av-table"></table></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="lbl-row">
+          <h2>Поширення різниці</h2>
+          <button type="button" class="primary" id="btn-diff">Запустити</button>
+        </div>
+        <div class="row">
+          <label>Алгоритм <select id="diff-cipher"></select></label>
+          <label id="diff-rounds-wrap">Раунди FEAL
+            <select id="diff-rounds"><option selected>4</option><option>8</option><option>16</option></select>
+          </label>
+          <label>Пар <input type="number" id="diff-samples" value="300" min="10" max="2000" class="num"></label>
+        </div>
+        <label class="lbl">Вхідна різниця ΔP (hex, порожньо – типова)</label>
+        <input id="diff-delta" class="mono" placeholder="8080000080800000">
+        <p id="feal-f" class="note" hidden></p>
+        <div class="table-wrap"><table class="data" id="diff-table"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="lbl-row">
+          <h2>Швидкодія реалізацій</h2>
+          <button type="button" class="primary" id="btn-bench">Виміряти</button>
+        </div>
+        <p class="muted">Чистий Python, режим ECB без доповнення, обсяг 16 КБ. Цифри показують відносну складність раундів, а не можливості оптимізованих бібліотек.</p>
+        <div id="bench-chart" class="chart small"></div>
+        <div class="table-wrap"><table class="data" id="bench-table"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ПРО ШИФРИ -->
+  <section id="tab-about" class="panel">
+    <div class="card">
+      <h2>Алгоритми</h2>
+      <div class="table-wrap"><table class="data" id="about-table"></table></div>
+      <p class="muted">FEAL додано як контрольний приклад: шифр має диференціал функції раунду з імовірністю 1 і не використовується для захисту даних.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">CipherLab · навчальний проєкт · реалізації не призначені для захисту реальних даних</footer>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
